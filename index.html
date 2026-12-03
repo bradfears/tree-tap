@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Tree Tap</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, playful party game for kids — big, bright, forgiving.
+   IDEA: a snowy garden of 16 drifts where little Christmas trees pop up, like a fairground cabinet.
+   PICTURE: the 4×4 board itself, drawn trees with ornaments, gold star tree, coal decoy.
+   COLOUR and TYPE: holly red dominant, pine green support, gold accent; snow-white day, pine-night dark. Mountains of Christmas + Nunito.
+   LAYOUT: one screen at a time — setup, ready, play, results; board fills the largest square that fits. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#0b1d15);--ink:light-dark(#22140f,#f4efe4);--soft:light-dark(#6b5a52,#b9c8bd);
+ --red:light-dark(#c4122f,#e2384f);--pine:light-dark(#0f6b3a,#2fa866);--gold:#e9a915;
+ --band:light-dark(#c4122f,#7d0c1f);--card:light-dark(#f3f7f5,#12301f);--line:light-dark(#dfe7e2,#24493a);
+ --hole:light-dark(#d9e8ef,#0e2a1d);--snow:light-dark(#ffffff,#e8f0f2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;
+ user-select:none;-webkit-user-select:none;touch-action:manipulation}
+header{background:var(--band);color:#fff;padding:10px max(4vw,16px);display:flex;align-items:center;gap:12px;
+ position:relative;overflow:hidden}
+header h1{margin:0;font:700 clamp(30px,5vw,44px)/1.05 'Mountains of Christmas',cursive;letter-spacing:.5px}
+header .sp{flex:1}
+.snow{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.snow i{position:absolute;top:-10px;width:6px;height:6px;border-radius:50%;background:var(--snow);opacity:.55;
+ box-shadow:0 0 3px #9bb;animation:fall linear infinite}
+@keyframes fall{to{transform:translate(30px,105vh)}}
+@media(prefers-reduced-motion:reduce){.snow{display:none}}
+main{position:relative;z-index:1;max-width:1040px;margin:0 auto;padding:clamp(16px,3vw,32px) max(4vw,16px)}
+section[hidden]{display:none!important}
+h2{font:700 clamp(30px,4.6vw,46px)/1.05 'Mountains of Christmas',cursive;margin:0 0 12px;text-wrap:balance;color:var(--red)}
+h3{font-size:19px;margin:22px 0 8px}
+p{margin:0 0 10px}.muted{color:var(--soft);font-size:15px}
+button,input,select{font:inherit;color:inherit}
+.btn{min-height:52px;padding:10px 22px;border-radius:16px;border:0;background:var(--pine);color:#fff;font-weight:900;font-size:19px;cursor:pointer;
+ box-shadow:0 4px 0 color-mix(in srgb,var(--pine) 60%,#000)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 color-mix(in srgb,var(--pine) 60%,#000)}
+.btn.red{background:var(--red);box-shadow:0 4px 0 color-mix(in srgb,var(--red) 60%,#000)}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line);box-shadow:none}
+.btn.small{min-height:44px;font-size:16px;padding:8px 14px}
+.btn:disabled{opacity:.45}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.icon{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:12px;min-width:44px;min-height:44px;font-weight:900;cursor:pointer;padding:0 12px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(16px,3vw,32px)}
+@media(max-width:720px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border-radius:22px;padding:clamp(16px,2.4vw,24px)}
+.add{display:flex;gap:8px}
+.add input{flex:1;min-height:52px;border-radius:14px;border:2px solid var(--line);background:var(--bg);padding:0 14px;font-size:18px;user-select:text;-webkit-user-select:text}
+.players{list-style:none;padding:0;margin:12px 0 0;display:flex;flex-direction:column;gap:8px}
+.players li{display:flex;align-items:center;gap:10px;background:var(--bg);border-radius:14px;padding:6px 6px 6px 14px;font-weight:700;font-size:19px}
+.players li .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.players li .x{min-width:44px;min-height:44px;border:0;border-radius:12px;background:transparent;color:var(--soft);font-size:22px;cursor:pointer}
+.dot{width:14px;height:14px;border-radius:50%;flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:52px;min-width:64px;padding:8px 16px;border-radius:14px;border:2px solid var(--line);background:var(--bg);font-weight:900;font-size:18px;cursor:pointer;line-height:1.1}
+.chip small{display:block;font-weight:700;font-size:13px;color:var(--soft)}
+.chip[aria-pressed=true]{border-color:var(--red);background:var(--red);color:#fff}
+.chip[aria-pressed=true] small{color:#ffe3e8}
+.tog{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;font-weight:700}
+.tog input{width:28px;height:28px;accent-color:var(--pine)}
+.go{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+table{width:100%;border-collapse:collapse;font-size:16px}
+td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:13px;color:var(--soft);font-weight:700}
+td.r,th.r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ready{text-align:center;max-width:620px;margin:0 auto}
+.ready .who{font:700 clamp(44px,9vw,84px)/1 'Mountains of Christmas',cursive;color:var(--red);margin:4px 0 18px;overflow-wrap:anywhere}
+.ready .chips{justify-content:center}
+.ready h3{margin-top:26px}
+.rule{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:10px;margin:18px 0 6px}
+.rule div{background:var(--card);border-radius:16px;padding:10px 6px;font-size:14px;font-weight:700}
+.rule svg{width:44px;height:52px;display:block;margin:0 auto 4px}
+.rule b{display:block;font-size:18px}
+/* play */
+.hud{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.hud .pl{font-weight:900;font-size:clamp(18px,2.6vw,24px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hud .sc{margin-left:auto;font:900 clamp(34px,6vw,52px)/1 Nunito;font-variant-numeric:tabular-nums;color:var(--red)}
+.hud .st{font-weight:900;color:var(--gold);font-size:16px;white-space:nowrap}
+.bar{height:12px;border-radius:8px;background:var(--card);overflow:hidden;margin-bottom:14px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--pine),var(--gold));transform-origin:left;width:100%}
+.wrap{position:relative;width:min(100%,calc(100dvh - 250px));min-width:min(100%,300px);margin:0 auto}
+.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1.6vw,16px);padding:clamp(8px,1.6vw,16px);
+ background:var(--pine);border-radius:26px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.22)}
+.c{position:relative;aspect-ratio:1;border:0;padding:0;border-radius:18px;overflow:hidden;cursor:pointer;touch-action:none;
+ background:radial-gradient(70% 28% at 50% 88%,color-mix(in srgb,var(--hole) 55%,#000) 0 60%,transparent 62%),linear-gradient(var(--hole),color-mix(in srgb,var(--hole) 80%,#fff))}
+.c::after{content:"";position:absolute;left:-8%;right:-8%;bottom:-14%;height:30%;border-radius:50%;background:var(--snow);
+ box-shadow:0 -3px 0 rgba(0,0,0,.06) inset;z-index:2}
+.pop{position:absolute;left:12%;right:12%;bottom:6%;height:86%;transform:translateY(105%);transition:transform var(--rise,120ms) ease-out;z-index:1}
+.pop svg{width:100%;height:100%;display:block;filter:drop-shadow(0 3px 2px rgba(0,0,0,.25))}
+.c.up .pop{transform:translateY(0)}
+.c.hit .pop{transform:translateY(105%) scale(.7);transition-duration:160ms}
+.c.bad{animation:shake .3s}
+.c.bad::before{content:"";position:absolute;inset:0;background:rgba(196,18,47,.35);z-index:3;border-radius:inherit}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.fx{position:absolute;left:50%;top:30%;z-index:4;transform:translateX(-50%);font-weight:900;font-size:clamp(20px,3.4vw,32px);
+ color:#fff;-webkit-text-stroke:1.5px #0b3d22;paint-order:stroke fill;text-shadow:0 3px 0 rgba(0,0,0,.35);pointer-events:none;animation:up .7s ease-out forwards;white-space:nowrap}
+.fx.neg{color:#ff5a6e;-webkit-text-stroke-color:#4a0010}.fx.gold{color:var(--gold)}
+@keyframes up{to{transform:translate(-50%,-60%);opacity:0}}
+.over{position:absolute;inset:0;display:grid;place-items:center;z-index:5;background:color-mix(in srgb,var(--bg) 55%,transparent);border-radius:26px;text-align:center}
+.over b{font:700 clamp(80px,18vw,160px)/1 'Mountains of Christmas',cursive;color:var(--red)}
+.over[hidden]{display:none}
+.board.dbl{box-shadow:inset 0 -6px 0 rgba(0,0,0,.22),0 0 0 5px var(--gold),0 0 30px var(--gold)}
+.hud .db{font-weight:900;background:var(--gold);color:#3a2700;border-radius:10px;padding:2px 10px;white-space:nowrap}
+.hud .db:empty{display:none}
+.vs{font-weight:900;font-size:clamp(20px,3vw,26px);margin:0 0 6px;overflow-wrap:anywhere}
+.playbar{display:flex;justify-content:center;gap:12px;margin-top:14px}
+/* results */
+.big{font:900 clamp(56px,12vw,104px)/1 Nunito;color:var(--red);font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:16px 0}
+.stats div{background:var(--card);border-radius:16px;padding:10px;text-align:center;font-size:14px;color:var(--soft);font-weight:700}
+.stats b{display:block;color:var(--ink);font-size:26px}
+.podium[hidden],.stats:empty{display:none}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:10px;margin:20px 0}
+.podium div{flex:1;max-width:200px;text-align:center;font-weight:900}
+.podium .blk{border-radius:14px 14px 0 0;color:#fff;display:grid;place-items:center;font-size:34px;margin-top:6px}
+.podium .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:19px}
+.podium .pt{color:var(--soft);font-size:15px}
+.spd{display:inline-block;font-size:12px;font-weight:900;background:var(--gold);color:#3a2700;border-radius:8px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <defs>
+  <symbol id="tree" viewBox="0 0 100 120">
+   <rect x="43" y="96" width="14" height="20" rx="3" fill="#7a4a24"/>
+   <path d="M50 26 88 100H12Z" fill="#0d5c31"/><path d="M50 26 88 100H50Z" fill="#0a4826"/>
+   <path d="M50 16 80 72H20Z" fill="#14803f"/><path d="M50 16 80 72H50Z" fill="#106a34"/>
+   <path d="M50 8 70 46H30Z" fill="#1d9a4d"/><path d="M50 8 70 46H50Z" fill="#178541"/>
+   <path d="M28 66q22 10 46-6M22 92q30 12 60-8" stroke="#f1c93b" stroke-width="3" fill="none" stroke-linecap="round"/>
+   <circle cx="40" cy="40" r="4.5" fill="#e2273f"/><circle cx="60" cy="58" r="5" fill="#3a8be0"/><circle cx="36" cy="80" r="5" fill="#f1c93b"/>
+   <circle cx="64" cy="86" r="5" fill="#e2273f"/><circle cx="50" cy="66" r="4" fill="#fff"/>
+   <path d="M50 0l3.5 7.5 8 .8-6 5.4 1.8 8L50 17.6l-7.3 4.1 1.8-8-6-5.4 8-.8Z" fill="#ffd23f" stroke="#c98d00" stroke-width="1"/>
+  </symbol>
+  <symbol id="gold" viewBox="0 0 100 120">
+   <rect x="43" y="96" width="14" height="20" rx="3" fill="#8a5a1c"/>
+   <path d="M50 26 88 100H12Z" fill="#d89a08"/><path d="M50 26 88 100H50Z" fill="#b97f00"/>
+   <path d="M50 16 80 72H20Z" fill="#f0b81e"/><path d="M50 16 80 72H50Z" fill="#d59d0a"/>
+   <path d="M50 8 70 46H30Z" fill="#ffd54a"/><path d="M50 8 70 46H50Z" fill="#efc030"/>
+   <circle cx="40" cy="42" r="4" fill="#fff"/><circle cx="60" cy="60" r="4.5" fill="#fff"/><circle cx="38" cy="82" r="4.5" fill="#fff"/><circle cx="64" cy="86" r="4.5" fill="#fff"/>
+   <path d="M50 0l3.5 7.5 8 .8-6 5.4 1.8 8L50 17.6l-7.3 4.1 1.8-8-6-5.4 8-.8Z" fill="#fff" stroke="#e0a800"/>
+   <path d="M18 20l2 5 5 2-5 2-2 5-2-5-5-2 5-2ZM84 36l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6Z" fill="#fff"/>
+  </symbol>
+  <symbol id="coal" viewBox="0 0 100 120">
+   <path d="M18 104c-8-14-2-34 14-40 4-14 26-20 36-8 16-2 26 16 18 32 6 10-2 20-14 20H30c-6 0-10-2-12-4Z" fill="#2b2a2e"/>
+   <path d="M34 70c6-6 16-6 20 0M62 62c6 0 10 4 10 10" stroke="#55545c" stroke-width="4" fill="none" stroke-linecap="round"/>
+   <circle cx="42" cy="88" r="4" fill="#0e0e10"/><circle cx="62" cy="88" r="4" fill="#0e0e10"/>
+   <path d="M42 102q10-6 20 0" stroke="#0e0e10" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="gift" viewBox="0 0 100 120">
+   <rect x="16" y="56" width="68" height="58" rx="4" fill="#c4122f"/><rect x="50" y="56" width="34" height="58" rx="4" fill="#a00e26"/>
+   <rect x="10" y="44" width="80" height="18" rx="4" fill="#e2273f"/>
+   <rect x="44" y="44" width="12" height="70" fill="#f1c93b"/>
+   <path d="M50 44c-8-18-30-20-28-6 2 8 18 8 28 6ZM50 44c8-18 30-20 28-6-2 8-18 8-28 6Z" fill="#f1c93b" stroke="#c98d00" stroke-width="2"/>
+  </symbol>
+  <symbol id="cane" viewBox="0 0 100 120">
+   <path d="M62 114V42a17 17 0 0 0-34 0v6" stroke="#fff" stroke-width="16" fill="none" stroke-linecap="round"/>
+   <path d="M62 114V42a17 17 0 0 0-34 0v6" stroke="#e2273f" stroke-width="16" fill="none" stroke-dasharray="9 11"/>
+   <path d="M62 114V42a17 17 0 0 0-34 0v6" stroke="rgba(0,0,0,.12)" stroke-width="16" fill="none" stroke-linecap="round" transform="translate(3 0)" opacity=".5"/>
+  </symbol>
+ </defs>
+</svg>
+<div class="snow" id="snow" aria-hidden="true"></div>
+<header>
+ <h1>Tree Tap</h1><span class="sp"></span>
+ <button class="icon" id="fs" aria-label="Full screen">⛶</button>
+</header>
+<main>
+ <!-- SETUP -->
+ <section id="setup">
+  <div class="grid2">
+   <div>
+    <h2>Who's playing?</h2>
+    <p class="muted">Add everyone, then pass the tablet around. Each player picks their own speed before their turn.</p>
+    <form class="add" id="addf"><input id="nm" maxlength="14" placeholder="Player name" autocomplete="off" enterkeyhint="done" aria-label="Player name"><button class="btn small" type="submit">Add</button></form>
+    <ul class="players" id="plist"></ul>
+    <p class="muted" id="none" style="margin-top:12px">No players yet. Type a name above.</p>
+    <div class="go"><button class="btn red" id="start" disabled>Start game</button></div>
+   </div>
+   <div class="card">
+    <h3 style="margin-top:0">Round length</h3>
+    <div class="chips" id="lens"></div>
+    <h3>Options</h3>
+    <label class="tog">Lumps of coal (tap = −10)<input type="checkbox" id="optCoal"></label>
+    <label class="tog">Bonus presents &amp; candy canes<input type="checkbox" id="optBonus"></label>
+    <label class="tog">Sound effects<input type="checkbox" id="optSnd"></label>
+    <h3>High scores</h3>
+    <div id="hs"></div>
+   </div>
+  </div>
+ </section>
+ <!-- READY -->
+ <section id="ready" hidden>
+  <div class="ready">
+   <p class="muted" id="turnof">Player 1 of 3</p>
+   <div class="who" id="who">Ava</div>
+   <div id="spdBox"><h3>Speed</h3>
+   <div class="chips" id="speeds"></div></div>
+   <h3>Look</h3>
+   <div class="chips" id="themes"></div>
+   <div class="rule" id="ruleBox">
+    <div><svg><use href="#tree"/></svg><b id="rTree">+10</b>Tree</div>
+    <div><svg><use href="#gold"/></svg><b id="rGold">+30</b>Golden tree</div>
+    <div class="bonusBox"><svg><use href="#gift"/></svg><b>+3 sec</b>Present</div>
+    <div class="bonusBox"><svg><use href="#cane"/></svg><b>2× points</b>Candy cane</div>
+    <div id="rCoalBox"><svg><use href="#coal"/></svg><b>−10</b>Coal</div>
+   </div>
+   <p class="muted" id="rText">Tapping an empty square costs 5 points. Five hits in a row earns a streak bonus.</p>
+   <div class="go" style="justify-content:center"><button class="btn red" id="go" style="min-width:220px;font-size:24px;min-height:64px">I'm ready!</button></div>
+  </div>
+ </section>
+ <!-- TIE -->
+ <section id="tie" hidden>
+  <div class="ready">
+   <p class="muted" id="tieSub"></p>
+   <div class="who" id="tieTitle">It's a tie!</div>
+   <p class="vs" id="tieNames"></p>
+   <h3>Sudden-death speed</h3>
+   <div class="chips" id="tieSpd"></div>
+   <p class="muted" style="margin-top:16px">Each tied player gets one run. Keep tapping trees: your run ends the moment you miss a tree, tap an empty square or hit coal. Most trees in a row wins!</p>
+   <div class="go" style="justify-content:center"><button class="btn red" id="tieGo" style="min-width:240px;font-size:22px;min-height:60px">Start sudden death</button></div>
+  </div>
+ </section>
+ <!-- PLAY -->
+ <section id="play" hidden>
+  <div class="hud"><span class="pl" id="hName"></span><span class="spd" id="hSpd"></span><span class="st" id="hStreak"></span><span class="db" id="hDbl"></span><span class="sc" id="hScore">0</span></div>
+  <div class="bar" id="barBox"><i id="hBar"></i></div>
+  <div class="wrap">
+   <div class="board" id="board"></div>
+   <div class="over" id="over" hidden><div id="overIn"></div></div>
+  </div>
+  <div class="playbar"><button class="btn ghost small" id="pause">Pause</button><button class="btn ghost small" id="quit">End round</button></div>
+ </section>
+ <!-- RESULT -->
+ <section id="result" hidden>
+  <div style="text-align:center">
+   <p class="muted" id="rWho"></p>
+   <div class="big" id="rScore">0</div>
+   <p style="font-weight:900;font-size:20px" id="rMsg"></p>
+  </div>
+  <div class="stats" id="rStats"></div><div class="podium" id="podium" hidden></div>
+  <h3>Scoreboard</h3>
+  <table><thead><tr><th>#</th><th>Player</th><th class="r">Speed</th><th class="r" id="thScore">Score</th></tr></thead><tbody id="rTable"></tbody></table>
+  <div class="go" style="justify-content:center"><button class="btn red" id="next">Next</button><button class="btn ghost" id="again" hidden>Play again</button><button class="btn ghost" id="home" hidden>Change players</button></div>
+ </section>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SPEEDS=[{k:1,pts:10,show:1400},{k:2,pts:15,show:950},{k:5,pts:25,show:620},{k:10,pts:40,show:420}];
+const LENS=[30,45,60];
+const COLORS=['#c4122f','#0f6b3a','#e9a915','#3a8be0','#8e44ad','#e67e22','#16a085','#d35400'];
+const ROOT=document.documentElement,ORIG=ROOT.getAttribute('data-theme');
+let S={players:[],len:30,coal:true,bonus:true,sound:true,theme:'auto',spd:{},hs:[]};
+try{Object.assign(S,JSON.parse(localStorage.getItem('treetap')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('treetap',JSON.stringify(S))}catch(e){}};
+let results=[],turn=0,G=null,actx=null,death=null;
+const CAP=30;
+
+// snow
+const snow=$('snow');snow.innerHTML=Array.from({length:28},()=>{const d=6+Math.random()*10;return `<i style="left:${Math.random()*100}%;animation-duration:${d}s;animation-delay:${-Math.random()*d}s;transform:scale(${.5+Math.random()})"></i>`}).join('');
+
+function show(id){for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!==id;window.scrollTo(0,0)}
+function applyTheme(t){if(t==='auto'){ORIG?ROOT.setAttribute('data-theme',ORIG):ROOT.removeAttribute('data-theme')}else ROOT.setAttribute('data-theme',t)}
+applyTheme(S.theme);
+
+// ---------- sound ----------
+function tone(f,t0,d,type='sine',v=.18){if(!S.sound||!actx)return;const o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.value=f;
+ const t=actx.currentTime+t0;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+d)}
+const sfx={hit:()=>{tone(1319,0,.12);tone(1760,.06,.18)},gold:()=>[1047,1319,1568,2093].forEach((f,i)=>tone(f,i*.06,.2)),
+ bad:()=>tone(160,0,.22,'square',.08),coal:()=>{tone(110,0,.3,'sawtooth',.12)},beep:()=>tone(880,0,.12),go:()=>tone(1320,0,.25),
+ end:()=>[784,659,523].forEach((f,i)=>tone(f,i*.12,.25))};
+function buzz(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+
+// ---------- setup ----------
+function renderSetup(){
+ $('plist').innerHTML=S.players.map((p,i)=>`<li><span class="dot" style="background:${COLORS[i%8]}"></span><span class="n">${esc(p)}</span><button class="x" data-i="${i}" aria-label="Remove ${esc(p)}">×</button></li>`).join('');
+ $('none').hidden=S.players.length>0;$('start').disabled=!S.players.length;
+ $('lens').innerHTML=LENS.map(l=>`<button class="chip" data-l="${l}" aria-pressed="${S.len===l}">${l}s</button>`).join('');
+ $('optCoal').checked=S.coal;$('optBonus').checked=S.bonus;$('optSnd').checked=S.sound;
+ const hs=S.hs.slice(0,8);
+ $('hs').innerHTML=hs.length?`<table><tbody>${hs.map((h,i)=>`<tr><td>${i+1}</td><td>${esc(h.n)}<span class="spd">${h.s}x</span></td><td class="r"><b>${h.p}</b></td></tr>`).join('')}</tbody></table><div class="go" style="margin-top:10px"><button class="btn ghost small" id="clr">Clear high scores</button></div>`:'<p class="muted">Play a round to set the first record.</p>';
+}
+$('addf').addEventListener('submit',e=>{e.preventDefault();const v=$('nm').value.trim();if(!v)return;
+ if(S.players.length>=8){$('nm').value='';return}S.players.push(v);$('nm').value='';save();renderSetup();$('nm').focus()});
+$('plist').addEventListener('click',e=>{const b=e.target.closest('.x');if(!b)return;S.players.splice(+b.dataset.i,1);save();renderSetup()});
+$('lens').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;S.len=+b.dataset.l;save();renderSetup()});
+$('optCoal').addEventListener('change',e=>{S.coal=e.target.checked;save()});
+$('optBonus').addEventListener('change',e=>{S.bonus=e.target.checked;save()});
+$('optSnd').addEventListener('change',e=>{S.sound=e.target.checked;save()});
+$('hs').addEventListener('click',e=>{const b=e.target.closest('#clr');if(!b)return;
+ if(b.dataset.sure){S.hs=[];save();renderSetup()}else{b.dataset.sure=1;b.textContent='Tap again to clear';b.classList.add('red')}});
+$('start').addEventListener('click',()=>{
+ try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}
+ results=[];turn=0;death=null;ready()});
+$('fs').addEventListener('click',()=>{try{document.fullscreenElement?document.exitFullscreen():ROOT.requestFullscreen().catch(()=>{})}catch(e){}});
+
+// ---------- ready ----------
+function curName(){return death?results[death.ids[death.idx]].n:S.players[turn]}
+function renderReady(){
+ const n=curName(),sp=death?death.spd:(S.spd[n]||1),sd=SPEEDS.find(s=>s.k===sp);
+ $('turnof').textContent=death?`Sudden death at ${sp}x — player ${death.idx+1} of ${death.ids.length}, pass the tablet to`:S.players.length>1?`Player ${turn+1} of ${S.players.length} — pass the tablet to`:'Get ready,';
+ $('spdBox').hidden=$('ruleBox').hidden=!!death;
+ $('rText').textContent=death?'One mistake and your run is over: a missed tree, an empty square or coal. Most trees in a row wins.':'Tapping an empty square costs 5 points. Five hits in a row earns a streak bonus.';
+ for(const b of document.querySelectorAll('.bonusBox'))b.hidden=!S.bonus;
+ $('who').textContent=n;
+ $('speeds').innerHTML=SPEEDS.map(s=>`<button class="chip" data-k="${s.k}" aria-pressed="${s.k===sp}">${s.k}x<small>${s.pts} pts</small></button>`).join('');
+ $('themes').innerHTML=[['light','Snowy day'],['dark','Silent night'],['auto','Match device']].map(([k,l])=>`<button class="chip" data-t="${k}" aria-pressed="${S.theme===k}">${l}</button>`).join('');
+ $('rTree').textContent='+'+sd.pts;$('rGold').textContent='+'+sd.pts*3;$('rCoalBox').hidden=!S.coal;
+}
+function ready(){renderReady();show('ready')}
+$('speeds').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;S.spd[curName()]=+b.dataset.k;save();renderReady()});
+$('themes').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;S.theme=b.dataset.t;applyTheme(S.theme);save();renderReady()});
+$('go').addEventListener('click',()=>{try{actx&&actx.resume()}catch(e){}startRound()});
+
+// ---------- board ----------
+const board=$('board');
+board.innerHTML=Array.from({length:16},(_,i)=>`<button class="c" data-i="${i}" aria-label="Square ${i+1}"><div class="pop"><svg viewBox="0 0 100 120"><use href="#tree"/></svg></div></button>`).join('');
+const cells=[...board.children];
+
+function gap(){return G.sd.show*(.35+Math.random()*.45)}
+function startRound(){
+ const n=curName(),sd=SPEEDS.find(s=>s.k===(death?death.spd:(S.spd[n]||1)));
+ G={n,sd,death:!!death,dbl:0,bonus:0,score:0,hits:0,miss:0,wrong:0,coal:0,streak:0,best:0,item:null,t:0,on:false,paused:false,left:S.len*1000,last:-1,lock:new Array(16).fill(0)};
+ board.style.setProperty('--rise',Math.round(Math.min(140,sd.show*.25))+'ms');
+ cells.forEach(c=>c.className='c');
+ $('hName').textContent=n;$('hSpd').textContent=(death?'Sudden death · ':'')+sd.k+'x';$('barBox').hidden=!!death;board.classList.remove('dbl');$('pause').textContent='Pause';hud();$('hBar').style.transform='scaleX(1)';
+ show('play');countdown(3);
+}
+function countdown(k){
+ const o=$('over');o.hidden=false;
+ if(k===0){$('overIn').innerHTML='<b>Go!</b>';sfx.go();setTimeout(()=>{o.hidden=true;begin()},450);return}
+ $('overIn').innerHTML=`<b>${k}</b>`;sfx.beep();setTimeout(()=>countdown(k-1),750);
+}
+function begin(){G.on=true;G.tick=performance.now();G.t=setTimeout(spawn,400);requestAnimationFrame(loop)}
+function loop(now){
+ if(!G||!G.on)return;
+ const dt=now-G.tick;G.tick=now;
+ if(!G.paused){
+  if(!G.death){G.left-=dt;$('hBar').style.transform=`scaleX(${Math.min(1,Math.max(0,G.left/(S.len*1000)))})`}
+  if(G.dbl>0){G.dbl=Math.max(0,G.dbl-dt);dblHud()}
+ }
+ if(G.left<=0)return endRound();
+ requestAnimationFrame(loop);
+}
+function spawn(){
+ if(!G.on||G.paused)return;
+ let i;do i=Math.floor(Math.random()*16);while(i===G.last);G.last=i;
+ const r=Math.random(),bon=S.bonus&&!G.death;let type='tree';
+ if(r<.08)type='gold';else if(bon&&r<.13)type='gift';else if(bon&&r<.18)type='cane';else if(S.coal&&r<.32)type='coal';
+ const c=cells[i];c.querySelector('use').setAttribute('href','#'+type);
+ c.classList.remove('hit','bad');void c.offsetWidth;c.classList.add('up');
+ G.item={i,type};G.t=setTimeout(expire,G.sd.show*(type==='tree'||type==='coal'?1:.8));
+}
+function expire(){
+ if(!G.item)return;const {i,type}=G.item;cells[i].classList.remove('up');G.item=null;
+ if(type==='tree'||type==='gold'){G.miss++;G.streak=0;hud();if(G.death)return fail('Missed one!')}
+ G.t=setTimeout(spawn,gap());
+}
+function fx(c,txt,cls){const d=document.createElement('div');d.className='fx '+(cls||'');d.textContent=txt;c.appendChild(d);setTimeout(()=>d.remove(),700)}
+function dblHud(){$('hDbl').textContent=G.dbl>0?`2× points ${Math.ceil(G.dbl/1000)}s`:'';board.classList.toggle('dbl',G.dbl>0)}
+function fail(msg){
+ G.on=false;clearTimeout(G.t);
+ $('over').hidden=false;$('overIn').innerHTML=`<div><b style="font-size:clamp(48px,10vw,96px)">${esc(msg)}</b><p style="font-weight:900;font-size:20px">${G.score} in a row</p></div>`;
+ setTimeout(endRound,1300);
+}
+function hud(){$('hScore').textContent=G.score;$('hStreak').textContent=G.streak>=3?`★ ${G.streak} in a row`:''}
+board.addEventListener('pointerdown',e=>{
+ const c=e.target.closest('.c');if(!c||!G||!G.on||G.paused)return;e.preventDefault();
+ const i=+c.dataset.i,now=performance.now();
+ if(G.item&&G.item.i===i){
+  const t=G.item.type;clearTimeout(G.t);G.item=null;G.lock[i]=now+300;
+  c.classList.remove('up');c.classList.add('hit');
+  const m=G.dbl>0?2:1;
+  if(t==='coal'){G.coal++;G.streak=0;sfx.coal();buzz(120);if(G.death){hud();return fail('Coal!')}G.score=Math.max(0,G.score-10);fx(c,'−10','neg')}
+  else if(t==='gift'){G.left+=3000;G.bonus++;fx(c,'+3 sec!','gold');sfx.gold();buzz(25)}
+  else if(t==='cane'){G.dbl=5000;G.bonus++;dblHud();fx(c,'2× points!','gold');sfx.gold();buzz(25)}
+  else if(G.death){G.hits++;G.score++;G.streak++;G.best=G.streak;fx(c,'+1',t==='gold'?'gold':'');(t==='gold'?sfx.gold:sfx.hit)();buzz(15);
+   if(G.score>=CAP){hud();return fail('Perfect run!')}}
+  else{let p=G.sd.pts*(t==='gold'?3:1)*m;G.hits++;G.streak++;G.best=Math.max(G.best,G.streak);
+   let lbl='+'+p;if(G.streak%5===0){p+=G.sd.pts*m;lbl+=' streak!'}
+   G.score+=p;fx(c,lbl,t==='gold'?'gold':'');(t==='gold'?sfx.gold:sfx.hit)();buzz(15)}
+  hud();G.t=setTimeout(spawn,gap()*.6);
+ }else if(now>G.lock[i]){
+  G.wrong++;G.streak=0;
+  if(G.death){c.classList.add('bad');sfx.bad();buzz(60);hud();return fail('Empty square!')}
+  G.score=Math.max(0,G.score-5);hud();
+  c.classList.remove('bad');void c.offsetWidth;c.classList.add('bad');setTimeout(()=>c.classList.remove('bad'),300);
+  fx(c,'−5','neg');sfx.bad();buzz(60);
+ }
+});
+function setPause(p){
+ if(!G||!G.on||G.paused===p)return;G.paused=p;$('pause').textContent=p?'Resume':'Pause';
+ if(p){clearTimeout(G.t);if(G.item){cells[G.item.i].classList.remove('up');G.item=null}
+  $('over').hidden=false;$('overIn').innerHTML='<div><b style="font-size:72px">Paused</b><p style="font-weight:900">Tap Resume to keep going</p></div>'}
+ else{$('over').hidden=true;G.t=setTimeout(spawn,500)}
+}
+$('pause').addEventListener('click',()=>G&&setPause(!G.paused));
+$('quit').addEventListener('click',()=>{if(G&&G.on){G.left=0;G.paused=false;$('over').hidden=true}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(true)});
+
+// ---------- results ----------
+function endRound(){
+ G.on=false;clearTimeout(G.t);cells.forEach(c=>c.className='c');board.classList.remove('dbl');$('over').hidden=true;sfx.end();resetResult();
+ if(G.death)return endDeath();
+ const taps=G.hits+G.wrong+G.coal,acc=taps?Math.round(G.hits/taps*100):0;
+ const r={n:G.n,s:G.sd.k,p:G.score};results.push(r);
+ const prev=S.hs.length?S.hs[0].p:0;S.hs.push({...r,d:Date.now()});S.hs.sort((a,b)=>b.p-a.p);S.hs=S.hs.slice(0,20);save();
+ const isRec=G.score>prev;
+ $('rWho').textContent=G.n+' scored';$('rScore').textContent=G.score;
+ $('rMsg').textContent=isRec?'New high score! 🎄':G.best>=10?'Amazing streak!':acc>=90?'Super accurate!':'Nice work!';
+ $('rStats').innerHTML=[['Trees tapped',G.hits],['Trees missed',G.miss],['Empty taps',G.wrong],...(S.coal?[['Coal tapped',G.coal]]:[]),...(S.bonus?[['Bonus items',G.bonus]]:[]),['Accuracy',acc+'%'],['Best streak',G.best]].map(([l,v])=>`<div><b>${esc(v)}</b>${l}</div>`).join('');
+ const last=turn>=S.players.length-1;
+ renderBoard(last);
+ $('next').textContent=last?'See the winners':'Next: '+S.players[turn+1];
+ $('again').hidden=$('home').hidden=true;$('next').hidden=false;
+ show('result');
+}
+function endDeath(){
+ death.res[death.idx]=G.score;
+ $('rWho').textContent=G.n+' — sudden death';$('rScore').textContent=G.score;
+ $('rMsg').textContent=G.score>=CAP?'A perfect run!':G.score===1?'tree in a row':'trees in a row';
+ $('rStats').innerHTML='';$('thScore').textContent='In a row';
+ $('rTable').innerHTML=death.ids.map((id,k)=>[results[id].n,death.res[k]]).sort((a,b)=>(b[1]??-1)-(a[1]??-1))
+  .map(([n,v],i)=>`<tr><td>${v==null?'':i+1}</td><td><b>${esc(n)}</b></td><td class="r">${death.spd}x</td><td class="r"><b>${v??'waiting'}</b></td></tr>`).join('');
+ const last=death.idx>=death.ids.length-1;
+ $('next').textContent=last?'See who won':'Next: '+results[death.ids[death.idx+1]].n;
+ $('again').hidden=$('home').hidden=true;$('next').hidden=false;
+ show('result');
+}
+function cmpTb(a,b){const A=a.tb||[],B=b.tb||[];for(let i=0;i<Math.max(A.length,B.length);i++){const x=A[i]??-1,y=B[i]??-1;if(x!==y)return y-x}return 0}
+function ranked(){return [...results].sort((a,b)=>b.p-a.p||cmpTb(a,b))}
+function showTie(again){
+ const p=results[death.ids[0]].p;
+ $('tieTitle').textContent=again?'Still tied!':"It's a tie!";
+ $('tieSub').textContent=again?`Sudden death round ${death.round}`:`Top score tied at ${p} points`;
+ $('tieNames').textContent=death.ids.map(id=>results[id].n).join('  vs  ');
+ $('tieSpd').innerHTML=SPEEDS.map(s=>`<button class="chip" data-k="${s.k}" aria-pressed="${s.k===death.spd}">${s.k}x</button>`).join('');
+ show('tie');
+}
+$('tieSpd').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;death.spd=+b.dataset.k;showTie(death.round>1)});
+$('tieGo').addEventListener('click',()=>{try{actx&&actx.resume()}catch(e){}death.idx=0;ready()});
+function resolveDeath(){
+ death.ids.forEach((id,k)=>(results[id].tb=results[id].tb||[]).push(death.res[k]));
+ const best=Math.max(...death.res),still=death.ids.filter((id,k)=>death.res[k]===best);
+ if(still.length>1){death={ids:still,spd:death.spd,idx:0,res:[],round:death.round+1};showTie(true)}
+ else{death=null;showFinal()}
+}
+function renderBoard(){
+ $('thScore').textContent='Score';
+ $('rTable').innerHTML=ranked().map((r,i)=>`<tr><td>${i+1}</td><td><b>${esc(r.n)}</b></td><td class="r">${r.s}x</td><td class="r"><b>${r.p}</b></td></tr>`).join('');
+}
+$('next').addEventListener('click',()=>{
+ if(death){if(death.idx<death.ids.length-1){death.idx++;ready()}else resolveDeath();return}
+ if(turn<S.players.length-1){turn++;ready();return}
+ const top=results.filter(r=>r.p===ranked()[0].p);
+ if(top.length>1){death={ids:top.map(r=>results.indexOf(r)),spd:Math.max(...top.map(r=>r.s)),idx:0,res:[],round:1};showTie(false);return}
+ showFinal();
+});
+function showFinal(){
+ resetResult();renderBoard();show('result');
+ const rk=ranked(),order=[1,0,2],h=[150,110,80],col=['#e9a915','#a9a9b6','#c0763a'];
+ $('rWho').textContent='And the winner is';$('rScore').textContent=rk[0].n;$('rScore').style.fontSize='clamp(44px,9vw,84px)';
+ $('rMsg').textContent=`${rk[0].p} points${rk[0].tb?' + sudden-death win':''} — Merry Christmas!`;
+ $('rStats').innerHTML='';
+ $('podium').hidden=rk.length<2;
+ $('podium').innerHTML=order.filter(i=>rk[i]).map(i=>`<div><div class="nm">${esc(rk[i].n)}</div><div class="pt">${rk[i].p} pts</div><div class="blk" style="height:${h[i]}px;background:${col[i]}">${i+1}</div></div>`).join('');
+ $('next').hidden=true;$('again').hidden=$('home').hidden=false;
+}
+function resetResult(){$('rScore').style.fontSize='';$('podium').hidden=true}
+$('again').addEventListener('click',()=>{resetResult();death=null;results=[];turn=0;ready()});
+$('home').addEventListener('click',()=>{resetResult();death=null;renderSetup();show('setup')});
+
+renderSetup();
+}
+</script>
+</body>
+</html>
